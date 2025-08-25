@@ -1,0 +1,99 @@
+# Dataset files (exclude large datasets)
+Dataset/
+DFD_original sequences/
+DFD_manipulated_sequences/
+*.mp4
+*.avi
+*.mov
+*.jpg
+*.jpeg
+*.png
+
+# Model checkpoints and weights (keep only final models)
+checkpoints/
+*.pkl
+*.h5
+*.onnx
+
+# Training logs and plots
+training.log
+*.png
+plots/
+cache/
+cached_*.pth
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+.env/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Uploads and temporary files
+uploads/
+temp/
+*.tmp
+*.temp
+
+# Logs
+*.log
+logs/
+
+# Environment variables
+.env
+.env.local
+.env.production
+
+# Jupyter notebooks
+.ipynb_checkpoints/
+*.ipynb
+
+# PyTorch specific
+*.pt
+*.pth.tar
+
+# Data files
+*.csv
+*.xml
+*.txt
+!requirements.txt
+!config.json
+!training_config.json
+!README.md
+
+# Keep trained models
+!models/*.pth

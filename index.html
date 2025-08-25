@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepScan Pro | Advanced AI Deepfake Detector</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+        
+        :root {
+            --primary: #00ff9d;
+            --secondary: #00a2ff;
+            --accent: #ff00aa;
+            --background: #0a0a12;
+            --surface: #1a1a2e;
+            --text: #ffffff;
+        }
+        
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            background: linear-gradient(135deg, var(--background) 0%, #1a1a2e 100%);
+            color: var(--text);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .glitch {
+            position: relative;
+            text-shadow: 0 0 10px var(--primary);
+        }
+        
+        .glitch::before, .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.8;
+        }
+        
+        .glitch::before {
+            color: var(--secondary);
+            z-index: -1;
+            animation: glitch-effect 3s infinite;
+        }
+        
+        .glitch::after {
+            color: var(--accent);
+            z-index: -2;
+            animation: glitch-effect 2s infinite reverse;
+        }
+        
+        @keyframes glitch-effect {
+            0% { transform: translate(0); }
+            20% { transform: translate(-3px, 3px); }
+            40% { transform: translate(-3px, -3px); }
+            60% { transform: translate(3px, 3px); }
+            80% { transform: translate(3px, -3px); }
+            100% { transform: translate(0); }
+        }
+        
+        .scanline {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                to bottom,
+                rgba(0, 255, 157, 0.1) 0%,
+                rgba(0, 255, 157, 0) 10%
+            );
+            background-size: 100% 8px;
+            animation: scanline 8s linear infinite;
+            pointer-events: none;
+        }
+        
+        @keyframes scanline {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(100vh); }
+        }
+        
+        .terminal-border {
+            border: 1px solid var(--primary);
+            box-shadow: 0 0 20px rgba(0, 255, 157, 0.3), 
+                        inset 0 0 20px rgba(0, 255, 157, 0.1);
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 255, 157, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(0, 255, 157, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 255, 157, 0); }
+        }
+        
+        #canvas3d {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.1;
+        }
+        
+        .typewriter {
+            overflow: hidden;
+            border-right: 3px solid var(--primary);
+            white-space: nowrap;
+            margin: 0 auto;
+            letter-spacing: 2px;
+            animation: typing 3.5s steps(40, end), blink-caret 0.75s step-end infinite;
+        }
+        
+        @keyframes typing {
+            from { width: 0 }
+            to { width: 100% }
+        }
+        
+        @keyframes blink-caret {
+            from, to { border-color: transparent }
+            50% { border-color: var(--primary) }
+        }
+        
+        .progress-bar {
+            height: 6px;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--secondary) 50%, var(--accent) 100%);
+            background-size: 200% 100%;
+            animation: gradient 2s ease infinite;
+        }
+        
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .result-real {
+            box-shadow: 0 0 30px rgba(0, 255, 157, 0.5);
+            border: 2px solid var(--primary);
+        }
+        
+        .result-fake {
+            box-shadow: 0 0 30px rgba(255, 0, 106, 0.5);
+            border: 2px solid var(--accent);
+        }
+        
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+        
+        @keyframes floating {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .upload-zone {
+            transition: all 0.3s ease;
+            border: 2px dashed var(--secondary);
+        }
+        
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--primary);
+            background: rgba(0, 255, 157, 0.1);
+            transform: scale(1.02);
+        }
+        
+        .stats-card {
+            background: linear-gradient(135deg, rgba(0, 255, 157, 0.1) 0%, rgba(0, 162, 255, 0.1) 100%);
+            border: 1px solid rgba(0, 255, 157, 0.2);
+        }
+        
+        .loading-dots {
+            display: inline-block;
+        }
+        
+        .loading-dots::after {
+            content: '';
+            animation: loading-dots 1.5s infinite;
+        }
+        
+        @keyframes loading-dots {
+            0%, 20% { content: ''; }
+            40% { content: '.'; }
+            60% { content: '..'; }
+            80%, 100% { content: '...'; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas3d"></canvas>
+    <div class="scanline"></div>
+    
+    <div class="min-h-screen flex flex-col items-center justify-center px-4 py-12">
+        <header class="text-center mb-12">
+            <div class="floating">
+                <h1 class="glitch text-6xl md:text-8xl font-black mb-4" data-text="DEEPSCAN PRO">DEEPSCAN PRO</h1>
+            </div>
+            <p class="typewriter text-xl md:text-2xl text-cyan-300 mb-2">ADVANCED AI-POWERED DEEPFAKE DETECTION SYSTEM</p>
+            <p class="text-sm text-gray-400">Powered by Deep Learning & Computer Vision</p>
+        </header>
+        
+        <main class="w-full max-w-6xl">
+            <div class="glass-effect rounded-2xl p-8 mb-8">
+                <div class="flex items-center mb-6">
+                    <div class="flex space-x-2 mr-4">
+                        <div class="h-4 w-4 rounded-full bg-red-500 animate-pulse"></div>
+                        <div class="h-4 w-4 rounded-full bg-yellow-500 animate-pulse"></div>
+                        <div class="h-4 w-4 rounded-full bg-green-500 animate-pulse"></div>
+                    </div>
+                    <div class="ml-auto flex items-center space-x-2">
+                        <div class="h-2 w-2 rounded-full bg-green-500 animate-pulse"></div>
+                        <span class="text-sm text-green-400 font-medium">AI SYSTEM: ONLINE</span>
+                    </div>
+                </div>
+                
+                <div class="mb-8">
+                    <div class="progress-bar rounded-full mb-3"></div>
+                    <div class="flex justify-between text-xs text-gray-400">
+                        <span><i class="fas fa-upload mr-1"></i>UPLOAD</span>
+                        <span><i class="fas fa-brain mr-1"></i>ANALYZE</span>
+                        <span><i class="fas fa-search mr-1"></i>DETECT</span>
+                        <span><i class="fas fa-chart-bar mr-1"></i>REPORT</span>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="space-y-6">
+                        <div class="upload-zone rounded-xl p-8 text-center cursor-pointer" id="dropZone">
+                            <input type="file" id="fileInput" accept="image/*,video/*" class="hidden">
+                            <div class="flex flex-col items-center justify-center py-8">
+                                <div class="mb-4 p-4 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600">
+                                    <i class="fas fa-cloud-upload-alt text-3xl text-white"></i>
+                                </div>
+                                <h3 class="text-xl font-bold mb-2 text-cyan-300">Upload Media</h3>
+                                <p class="text-gray-400 mb-2">Drag & drop or click to browse</p>
+                                <p class="text-xs text-gray-500">Supports: JPG, PNG, MP4, AVI</p>
+                            </div>
+                        </div>
+                        
+                        <div class="glass-effect rounded-xl p-6">
+                            <h3 class="text-lg font-bold mb-4 text-cyan-300 flex items-center">
+                                <i class="fas fa-info-circle mr-2"></i>MEDIA INFO
+                            </h3>
+                            <div class="grid grid-cols-2 gap-3 text-sm">
+                                <div class="text-gray-400">Filename:</div>
+                                <div id="fileName" class="truncate font-mono">None</div>
+                                
+                                <div class="text-gray-400">Size:</div>
+                                <div id="fileSize" class="font-mono">0 KB</div>
+                                
+                                <div class="text-gray-400">Type:</div>
+                                <div id="fileType" class="font-mono">None</div>
+                                
+                                <div class="text-gray-400">Dimensions:</div>
+                                <div id="fileDimensions" class="font-mono">0 × 0</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <div class="relative h-80 lg:h-full glass-effect rounded-xl overflow-hidden flex items-center justify-center" id="previewContainer">
+                            <div class="text-center p-6" id="placeholderText">
+                                <div class="mb-4 p-4 rounded-full bg-gray-700 mx-auto w-20 h-20 flex items-center justify-center">
+                                    <i class="fas fa-image text-3xl text-gray-500"></i>
+                                </div>
+                                <p class="text-gray-500">Media preview will appear here</p>
+                            </div>
+                            <img id="imagePreview" class="absolute inset-0 w-full h-full object-contain hidden" src="" alt="Preview">
+                            <video id="videoPreview" class="absolute inset-0 w-full h-full object-contain hidden" controls></video>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-8 flex justify-center">
+                    <button id="analyzeBtn" class="px-10 py-4 bg-gradient-to-r from-cyan-500 to-blue-600 rounded-full font-bold uppercase tracking-wider hover:opacity-90 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105" disabled>
+                        <i class="fas fa-brain mr-2"></i>ANALYZE MEDIA
+                    </button>
+                </div>
+            </div>
+            
+            <div id="resultContainer" class="glass-effect rounded-2xl p-8 hidden">
+                <h2 class="text-3xl font-bold mb-6 text-center text-cyan-300">
+                    <i class="fas fa-chart-line mr-3"></i>DEEPFAKE ANALYSIS RESULT
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="stats-card p-6 rounded-xl">
+                        <div class="text-sm text-gray-400 mb-2 flex items-center">
+                            <i class="fas fa-shield-alt mr-2"></i>AUTHENTICITY SCORE
+                        </div>
+                        <div class="text-4xl font-bold text-green-400" id="authenticityScore">--</div>
+                    </div>
+                    <div class="stats-card p-6 rounded-xl">
+                        <div class="text-sm text-gray-400 mb-2 flex items-center">
+                            <i class="fas fa-exclamation-triangle mr-2"></i>MANIPULATION
+                        </div>
+                        <div class="text-4xl font-bold text-red-400" id="manipulationScore">--</div>
+                    </div>
+                    <div class="stats-card p-6 rounded-xl">
+                        <div class="text-sm text-gray-400 mb-2 flex items-center">
+                            <i class="fas fa-bullseye mr-2"></i>CONFIDENCE
+                        </div>
+                        <div class="text-4xl font-bold text-blue-400" id="confidenceScore">--</div>
+                    </div>
+                </div>
+                
+                <div class="mb-8">
+                    <div class="flex justify-between text-sm mb-2">
+                        <span class="text-green-400"><i class="fas fa-check-circle mr-1"></i>LIKELY REAL</span>
+                        <span class="text-red-400"><i class="fas fa-times-circle mr-1"></i>LIKELY FAKE</span>
+                    </div>
+                    <div class="w-full bg-gray-800 rounded-full h-6">
+                        <div id="resultBar" class="h-6 rounded-full bg-gradient-to-r from-green-500 via-yellow-500 to-red-500 transition-all duration-1000" style="width: 50%"></div>
+                    </div>
+                </div>
+                
+                <div id="verdictContainer" class="text-center p-6 rounded-xl hidden mb-6">
+                    <h3 class="text-2xl font-bold mb-3">VERDICT</h3>
+                    <p id="verdictText" class="text-xl"></p>
+                </div>
+                
+                <div class="glass-effect p-6 rounded-xl">
+                    <h3 class="text-lg font-bold mb-4 text-cyan-300 flex items-center">
+                        <i class="fas fa-microscope mr-2"></i>ANALYSIS DETAILS
+                    </h3>
+                    <div class="space-y-3 text-sm" id="analysisDetails">
+                        <div class="flex justify-between items-center p-2 rounded bg-gray-800">
+                            <span class="text-gray-400">Facial Symmetry:</span>
+                            <span class="font-mono">--</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2 rounded bg-gray-800">
+                            <span class="text-gray-400">Skin Texture:</span>
+                            <span class="font-mono">--</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2 rounded bg-gray-800">
+                            <span class="text-gray-400">Eye Blinking:</span>
+                            <span class="font-mono">--</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2 rounded bg-gray-800">
+                            <span class="text-gray-400">Artifact Detection:</span>
+                            <span class="font-mono">--</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2 rounded bg-gray-800">
+                            <span class="text-gray-400">Lighting Consistency:</span>
+                            <span class="font-mono">--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <footer class="mt-16 text-center text-sm text-gray-500">
+            <p class="mb-2">DEEPSCAN PRO v3.0.0 | ADVANCED AI-POWERED DEEPFAKE DETECTION SYSTEM</p>
+            <p class="text-xs">© 2024 NEURALINK SECURITY SYSTEMS | Powered by TensorFlow & PyTorch</p>
+        </footer>
+    </div>
+    
+    <script>
+        // Enhanced 3D Background with Three.js
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({
+            canvas: document.getElementById('canvas3d'),
+            antialias: true
+        });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        
+        // Create floating geometric shapes
+        const shapes = [];
+        const geometries = [
+            new THREE.BoxGeometry(1, 1, 1),
+            new THREE.SphereGeometry(0.5, 8, 6),
+            new THREE.OctahedronGeometry(0.5)
+        ];
+        
+        for (let i = 0; i < 20; i++) {
+            const geometry = geometries[Math.floor(Math.random() * geometries.length)];
+            const material = new THREE.MeshBasicMaterial({ 
+                color: new THREE.Color().setHSL(Math.random() * 0.3 + 0.5, 0.8, 0.5),
+                wireframe: true,
+                transparent: true,
+                opacity: 0.2
+            });
+            
+            const shape = new THREE.Mesh(geometry, material);
+            shape.position.x = Math.random() * 40 - 20;
+            shape.position.y = Math.random() * 40 - 20;
+            shape.position.z = Math.random() * 40 - 20;
+            shape.rotation.x = Math.random() * Math.PI;
+            shape.rotation.y = Math.random() * Math.PI;
+            shape.scale.setScalar(Math.random() * 2 + 0.5);
+            shapes.push(shape);
+            scene.add(shape);
+        }
+        
+        camera.position.z = 5;
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            shapes.forEach((shape, index) => {
+                shape.rotation.x += 0.005 * (index % 3 + 1);
+                shape.rotation.y += 0.01 * (index % 2 + 1);
+                shape.position.y += Math.sin(Date.now() * 0.001 + index) * 0.001;
+            });
+            
+            renderer.render(scene, camera);
+        }
+        
+        animate();
+        
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        // Enhanced file handling
+        let currentFile = null; // Store the current file for analysis
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const imagePreview = document.getElementById('imagePreview');
+        const videoPreview = document.getElementById('videoPreview');
+        const placeholderText = document.getElementById('placeholderText');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const fileType = document.getElementById('fileType');
+        const fileDimensions = document.getElementById('fileDimensions');
+        const resultContainer = document.getElementById('resultContainer');
+        const authenticityScore = document.getElementById('authenticityScore');
+        const manipulationScore = document.getElementById('manipulationScore');
+        const confidenceScore = document.getElementById('confidenceScore');
+        const resultBar = document.getElementById('resultBar');
+        const verdictContainer = document.getElementById('verdictContainer');
+        const verdictText = document.getElementById('verdictText');
+        
+        // Enhanced drag and drop
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+        
+        function highlight() {
+            dropZone.classList.add('dragover');
+        }
+        
+        function unhighlight() {
+            dropZone.classList.remove('dragover');
+        }
+        
+        dropZone.addEventListener('drop', handleDrop, false);
+        dropZone.addEventListener('click', () => fileInput.click());
+        
+        fileInput.addEventListener('change', handleFiles);
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles({ target: { files } });
+        }
+        
+        function handleFiles(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const isImage = file.type.startsWith('image/');
+            const isVideo = file.type.startsWith('video/');
+            
+            if (!isImage && !isVideo) {
+                alert('Please select an image or video file.');
+                return;
+            }
+            
+            // Store the current file for analysis
+            currentFile = file;
+            
+            const reader = new FileReader();
+            
+            reader.onload = function(event) {
+                if (isImage) {
+                    imagePreview.src = event.target.result;
+                    imagePreview.onload = function() {
+                        placeholderText.classList.add('hidden');
+                        imagePreview.classList.remove('hidden');
+                        videoPreview.classList.add('hidden');
+                        updateFileInfo(file, imagePreview.naturalWidth, imagePreview.naturalHeight);
+                    };
+                } else if (isVideo) {
+                    videoPreview.src = event.target.result;
+                    videoPreview.onloadedmetadata = function() {
+                        placeholderText.classList.add('hidden');
+                        videoPreview.classList.remove('hidden');
+                        imagePreview.classList.add('hidden');
+                        updateFileInfo(file, videoPreview.videoWidth, videoPreview.videoHeight);
+                    };
+                }
+                
+                analyzeBtn.disabled = false;
+            };
+            
+            reader.readAsDataURL(file);
+        }
+        
+        function updateFileInfo(file, width, height) {
+            fileName.textContent = file.name.length > 25 ? file.name.substring(0, 25) + '...' : file.name;
+            fileSize.textContent = formatFileSize(file.size);
+            fileType.textContent = file.type.split('/')[1].toUpperCase();
+            fileDimensions.textContent = `${width} × ${height}`;
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // Enhanced analyze functionality
+        analyzeBtn.addEventListener('click', analyzeMedia);
+        
+        function analyzeMedia() {
+            if (!currentFile) {
+                alert('Please select a file first.');
+                return;
+            }
+            
+            analyzeBtn.disabled = true;
+            analyzeBtn.innerHTML = '<span class="flex items-center justify-center"><i class="fas fa-spinner fa-spin mr-2"></i>ANALYZING<span class="loading-dots"></span></span>';
+            
+            // Create FormData for file upload
+            const formData = new FormData();
+            formData.append('file', currentFile);
+            
+            // Call the real API
+            fetch('/api/detect', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                showRealResults(data);
+            })
+            .catch(error => {
+                console.error('Analysis error:', error);
+                alert('Analysis failed: ' + error.message);
+                // Reset button
+                analyzeBtn.disabled = false;
+                analyzeBtn.innerHTML = '<i class="fas fa-brain mr-2"></i>ANALYZE MEDIA';
+            });
+        }
+        
+        function showRealResults(data) {
+            // Extract results from API response
+            const prediction = data.prediction;
+            const confidence = data.confidence || 0;
+            const authenticity = data.authenticity_score || 0;
+            const manipulation = data.manipulation_score || 0;
+            
+            // Update UI with real results
+            authenticityScore.textContent = Math.round(authenticity) + '%';
+            manipulationScore.textContent = Math.round(manipulation) + '%';
+            confidenceScore.textContent = Math.round(confidence) + '%';
+            
+            resultBar.style.width = authenticity + '%';
+            
+            // Set verdict based on prediction
+            if (prediction === 'FAKE') {
+                verdictContainer.classList.add('result-fake');
+                verdictContainer.classList.remove('result-real');
+                verdictText.innerHTML = '<i class="fas fa-exclamation-triangle mr-2"></i>DEEPFAKE DETECTED';
+                verdictText.className = 'text-xl text-red-400 font-bold';
+            } else if (prediction === 'REAL') {
+                verdictContainer.classList.add('result-real');
+                verdictContainer.classList.remove('result-fake');
+                verdictText.innerHTML = '<i class="fas fa-check-circle mr-2"></i>AUTHENTIC MEDIA';
+                verdictText.className = 'text-xl text-green-400 font-bold';
+            } else {
+                // UNCERTAIN case
+                verdictContainer.classList.remove('result-fake', 'result-real');
+                verdictText.innerHTML = '<i class="fas fa-question-circle mr-2"></i>UNCERTAIN - LOW CONFIDENCE';
+                verdictText.className = 'text-xl text-yellow-400 font-bold';
+            }
+            
+            verdictContainer.classList.remove('hidden');
+            
+            // Update analysis details with real data
+            let detailsHTML = '';
+            
+            if (data.frame_analysis && data.frame_analysis.length > 0) {
+                // Video analysis - show frame-by-frame results
+                detailsHTML = data.frame_analysis.map((frame, index) => `
+                    <div class="flex justify-between items-center p-2 rounded bg-gray-800">
+                        <span class="text-gray-400">Frame ${index + 1} (${frame.frame_position}):</span>
+                        <span class="font-mono ${frame.prediction === 'FAKE' ? 'text-red-400' : frame.prediction === 'REAL' ? 'text-green-400' : 'text-red-400'}">${frame.prediction} (${Math.round(frame.confidence)}%)</span>
+                    </div>
+                `).join('');
+                
+                // Add overall video analysis
+                if (data.prediction_breakdown) {
+                    detailsHTML += `
+                        <div class="flex justify-between items-center p-2 rounded bg-gray-700 mt-2">
+                            <span class="text-gray-300 font-semibold">Overall Analysis:</span>
+                            <span class="font-mono text-blue-400">${data.prediction_breakdown.fake_frames} fake, ${data.prediction_breakdown.real_frames} real frames</span>
+                        </div>
+                    `;
+                }
+            } else {
+                // Image analysis - show general analysis
+                const analysis = data.analysis_details || {};
+                const details = [
+                    { name: 'Face Quality', value: analysis.face_quality || 'Unknown', score: analysis.face_quality === 'High' ? 'High' : 'Medium' },
+                    { name: 'Color Consistency', value: analysis.color_consistency || 'Unknown', score: analysis.color_consistency > 0.5 ? 'High' : 'Medium' },
+                    { name: 'Texture Analysis', value: analysis.texture_analysis || 'Unknown', score: analysis.texture_analysis > 0.5 ? 'High' : 'Medium' },
+                    { name: 'Lighting Consistency', value: analysis.lighting_consistency || 'Unknown', score: analysis.lighting_consistency > 0.5 ? 'High' : 'Medium' },
+                    { name: 'Prediction Stability', value: analysis.prediction_stability || 'Unknown', score: analysis.prediction_stability === 'High' ? 'High' : 'Medium' }
+                ];
+                
+                detailsHTML = details.map(detail => `
+                    <div class="flex justify-between items-center p-2 rounded bg-gray-800">
+                        <span class="text-gray-400">${detail.name}:</span>
+                        <span class="font-mono ${detail.score === 'High' ? 'text-green-400' : 'text-yellow-400'}">${detail.value} (${detail.score})</span>
+                    </div>
+                `).join('');
+            }
+            
+            document.getElementById('analysisDetails').innerHTML = detailsHTML;
+            
+            // Show result container with animation
+            resultContainer.classList.remove('hidden');
+            resultContainer.style.opacity = '0';
+            resultContainer.style.transform = 'translateY(20px)';
+            
+            setTimeout(() => {
+                resultContainer.style.transition = 'all 0.5s ease';
+                resultContainer.style.opacity = '1';
+                resultContainer.style.transform = 'translateY(0)';
+            }, 100);
+            
+            // Reset analyze button
+            analyzeBtn.disabled = false;
+            analyzeBtn.innerHTML = '<i class="fas fa-brain mr-2"></i>ANALYZE MEDIA';
+            
+            // Scroll to results
+            resultContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
